@@ -1,5 +1,5 @@
-import pg from 'pg';
-import dotenv from 'dotenv';
+import pg from "pg";
+import dotenv from "dotenv";
 
 dotenv.config();
 
@@ -8,25 +8,31 @@ const { Client } = pg;
 // Database setup script
 const setupDatabase = async () => {
   const client = new Client({
-    host: process.env.DB_HOST || 'localhost',
+    host: process.env.DB_HOST || "localhost",
     port: process.env.DB_PORT || 5432,
-    database: 'postgres', // Connect to default database first
-    user: process.env.DB_USER || 'postgres',
-    password: process.env.DB_PASSWORD || 'postgres123',
+    database: "postgres", // Connect to default database first
+    user: process.env.DB_USER || "postgres",
+    password: process.env.DB_PASSWORD || "postgres123",
+    ssl:
+      process.env.DB_HOST && !process.env.DB_HOST.includes("localhost")
+        ? {
+            rejectUnauthorized: false,
+          }
+        : false,
   });
 
   try {
     await client.connect();
-    console.log('Connected to PostgreSQL server');
+    console.log("Connected to PostgreSQL server");
 
     // Create database if it doesn't exist
-    const dbName = process.env.DB_NAME || 'products_db';
-    
+    const dbName = process.env.DB_NAME || "products_db";
+
     try {
       await client.query(`CREATE DATABASE ${dbName}`);
       console.log(`✅ Database '${dbName}' created successfully`);
     } catch (err) {
-      if (err.code === '42P04') {
+      if (err.code === "42P04") {
         console.log(`ℹ️  Database '${dbName}' already exists`);
       } else {
         throw err;
@@ -37,11 +43,17 @@ const setupDatabase = async () => {
 
     // Connect to the new database
     const appClient = new Client({
-      host: process.env.DB_HOST || 'localhost',
+      host: process.env.DB_HOST || "localhost",
       port: process.env.DB_PORT || 5432,
       database: dbName,
-      user: process.env.DB_USER || 'postgres',
-      password: process.env.DB_PASSWORD || 'postgres123',
+      user: process.env.DB_USER || "postgres",
+      password: process.env.DB_PASSWORD || "postgres123",
+      ssl:
+        process.env.DB_HOST && !process.env.DB_HOST.includes("localhost")
+          ? {
+              rejectUnauthorized: false,
+            }
+          : false,
     });
 
     await appClient.connect();
@@ -83,7 +95,7 @@ const setupDatabase = async () => {
     `;
 
     await appClient.query(createTableQuery);
-    console.log('✅ Products table created successfully');
+    console.log("✅ Products table created successfully");
 
     // Insert sample data
     const insertSampleData = `
@@ -103,13 +115,13 @@ const setupDatabase = async () => {
     `;
 
     await appClient.query(insertSampleData);
-    console.log('✅ Sample data inserted successfully');
+    console.log("✅ Sample data inserted successfully");
 
     await appClient.end();
-    console.log('✅ Database setup completed successfully!');
+    console.log("✅ Database setup completed successfully!");
     process.exit(0);
   } catch (error) {
-    console.error('❌ Error setting up database:', error);
+    console.error("❌ Error setting up database:", error);
     process.exit(1);
   }
 };
